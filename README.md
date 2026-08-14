@@ -1,0 +1,39 @@
+# IITC plugin: Hide large fields
+
+An [IITC](https://iitc.app/) plugin that hides Ingress control fields whose
+geographic area is larger than a size you define. Useful for clearing away
+huge "mega fields" that blanket the map and obscure everything underneath.
+
+Field size is calculated as the true geodesic (great-circle) area of the
+portal triangle, in km², not a flat approximation — so it stays accurate
+whether the field is a few blocks wide or spans a continent.
+
+## Install
+
+1. Install a userscript manager, e.g. [Tampermonkey](https://www.tampermonkey.net/).
+2. Install [IITC](https://iitc.app/) (the IITC-Button / IITC-CE script) itself, if you haven't already.
+3. Install this plugin by opening:
+   https://raw.githubusercontent.com/kvistofta/iitc-hide-large-fields/main/hide-large-fields.user.js
+   and confirming the install prompt from your userscript manager.
+
+## Usage
+
+- Fields larger than the configured threshold (default: 100 km²) are hidden
+  automatically.
+- Click **Hide large fields** in the IITC toolbox (sidebar) to change the
+  size threshold.
+- Toggle the **Show large fields** entry in the layer chooser to quickly
+  show/hide all large fields again without changing the threshold.
+
+## Development
+
+The plugin is a single self-contained userscript file:
+[`hide-large-fields.user.js`](hide-large-fields.user.js). It uses IITC's
+[Filters API](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/core/code/filters.js)
+(`IITC.filters.FilterLayer`) to hide matching fields and hook into the
+layer chooser, so it requires a reasonably current build of
+[IITC-CE](https://github.com/IITC-CE/ingress-intel-total-conversion).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
