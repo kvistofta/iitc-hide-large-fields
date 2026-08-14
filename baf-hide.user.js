@@ -1,15 +1,15 @@
 // ==UserScript==
-// @id              iitc-hide-large-fields@kvistofta
-// @name            IITC plugin: Hide large fields
+// @id              baf-hide@kvistofta
+// @name            IITC plugin: BAF Hide
 // @category        Layer
-// @version         0.3.0
-// @namespace       https://github.com/kvistofta/iitc-hide-large-fields
+// @version         0.4.0
+// @namespace       https://github.com/kvistofta/baf-hide
 // @description     Hides Ingress control fields whose area is larger than a size you define.
 // @author          kvistofta
-// @homepageURL     https://github.com/kvistofta/iitc-hide-large-fields
-// @issueTracker    https://github.com/kvistofta/iitc-hide-large-fields/issues
-// @downloadURL     https://raw.githubusercontent.com/kvistofta/iitc-hide-large-fields/main/hide-large-fields.user.js
-// @updateURL       https://raw.githubusercontent.com/kvistofta/iitc-hide-large-fields/main/hide-large-fields.user.js
+// @homepageURL     https://github.com/kvistofta/baf-hide
+// @issueTracker    https://github.com/kvistofta/baf-hide/issues
+// @downloadURL     https://raw.githubusercontent.com/kvistofta/baf-hide/main/baf-hide.user.js
+// @updateURL       https://raw.githubusercontent.com/kvistofta/baf-hide/main/baf-hide.user.js
 // @match           https://intel.ingress.com/*
 // @grant           none
 // ==/UserScript==
@@ -19,16 +19,16 @@ function wrapper(plugin_info) {
   if (typeof window.plugin !== 'function') window.plugin = function () {};
 
   // identify the plugin to IITC's "About IITC" / update-check code
-  plugin_info.buildName = 'hide-large-fields';
-  plugin_info.dateTimeVersion = '20260816000000';
-  plugin_info.pluginId = 'hide-large-fields';
+  plugin_info.buildName = 'baf-hide';
+  plugin_info.dateTimeVersion = '20260817000000';
+  plugin_info.pluginId = 'baf-hide';
 
   // PLUGIN START ////////////////////////////////////////////////////////
 
-  window.plugin.hideLargeFields = window.plugin.hideLargeFields || {};
-  var self = window.plugin.hideLargeFields;
+  window.plugin.bafHide = window.plugin.bafHide || {};
+  var self = window.plugin.bafHide;
 
-  self.STORAGE_KEY = 'plugin-hide-large-fields';
+  self.STORAGE_KEY = 'plugin-baf-hide';
   self.DEFAULT_THRESHOLD_KM2 = 100;
   self.FACTION_CODES = ['R', 'E', 'M']; // matches field.options.data.team values
   self.LAYER_NAME = 'Show large fields';
@@ -249,7 +249,7 @@ function wrapper(plugin_info) {
     var entries = [];
 
     var html =
-      '<div id="hide-large-fields-settings">' +
+      '<div id="baf-hide-settings">' +
       '<p>Fields larger than this area are hidden from the map:</p>' +
       '<p><input type="number" id="hlf-threshold" min="0" step="any" value="' +
       self.settings.thresholdKm2 +
@@ -269,8 +269,8 @@ function wrapper(plugin_info) {
 
     var dlg = window.dialog({
       html: html,
-      id: 'hide-large-fields-settings-dialog',
-      title: 'Hide large fields',
+      id: 'baf-hide-settings-dialog',
+      title: 'BAF Hide',
       width: 360,
       buttons: {
         // NOTE: IITC's dialog() always injects a default "OK" button; naming
@@ -314,7 +314,7 @@ function wrapper(plugin_info) {
 
   self.addToolboxLink = function () {
     var link = document.createElement('a');
-    link.textContent = 'Hide large fields';
+    link.textContent = 'BAF Hide';
     link.title = 'Set the field-size threshold above which fields are hidden';
     link.style.cursor = 'pointer';
     link.addEventListener('click', function (e) {
@@ -331,7 +331,7 @@ function wrapper(plugin_info) {
     self.loadSettings();
 
     if (!window.IITC || !IITC.filters || !IITC.filters.FilterLayer) {
-      console.error('plugin.hideLargeFields: required IITC.filters API not found - plugin disabled');
+      console.error('plugin.bafHide: required IITC.filters API not found - plugin disabled');
       return;
     }
 

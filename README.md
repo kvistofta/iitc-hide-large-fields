@@ -1,8 +1,9 @@
-# IITC plugin: Hide large fields
+# BAF Hide
 
 An [IITC](https://iitc.app/) plugin that hides Ingress control fields whose
 geographic area is larger than a size you define. Useful for clearing away
-huge "mega fields" that blanket the map and obscure everything underneath.
+huge "mega fields" (BAFs — Big Ass Fields) that blanket the map and obscure
+everything underneath.
 
 Field size is calculated as the true geodesic (great-circle) area of the
 portal triangle, in km², not a flat approximation — so it stays accurate
@@ -13,14 +14,14 @@ whether the field is a few blocks wide or spans a continent.
 1. Install a userscript manager, e.g. [Tampermonkey](https://www.tampermonkey.net/).
 2. Install [IITC](https://iitc.app/) (the IITC-Button / IITC-CE script) itself, if you haven't already.
 3. Install this plugin by opening:
-   https://raw.githubusercontent.com/kvistofta/iitc-hide-large-fields/main/hide-large-fields.user.js
+   https://raw.githubusercontent.com/kvistofta/baf-hide/main/baf-hide.user.js
    and confirming the install prompt from your userscript manager.
 
 ## Usage
 
 - Fields larger than the configured threshold (default: 100 km²) are hidden
   automatically.
-- Click **Hide large fields** in the IITC toolbox (sidebar) to open the
+- Click **BAF Hide** in the IITC toolbox (sidebar) to open the
   settings dialog. It lets you change the size threshold, pick which
   faction(s) the hiding applies to (Resistance / Enlightened / Machina —
   all on by default), and lists the large fields IITC currently has
@@ -36,7 +37,7 @@ whether the field is a few blocks wide or spans a continent.
 ## Development
 
 The plugin is a single self-contained userscript file:
-[`hide-large-fields.user.js`](hide-large-fields.user.js). It uses IITC's
+[`baf-hide.user.js`](baf-hide.user.js). It uses IITC's
 [Filters API](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/core/code/filters.js)
 (`IITC.filters.FilterLayer`) to hide matching fields and hook into the
 layer chooser, so it requires a reasonably current build of
