@@ -2,7 +2,7 @@
 // @id              iitc-hide-large-fields@kvistofta
 // @name            IITC plugin: Hide large fields
 // @category        Layer
-// @version         0.2.0
+// @version         0.3.0
 // @namespace       https://github.com/kvistofta/iitc-hide-large-fields
 // @description     Hides Ingress control fields whose area is larger than a size you define.
 // @author          kvistofta
@@ -20,7 +20,7 @@ function wrapper(plugin_info) {
 
   // identify the plugin to IITC's "About IITC" / update-check code
   plugin_info.buildName = 'hide-large-fields';
-  plugin_info.dateTimeVersion = '20260815000000';
+  plugin_info.dateTimeVersion = '20260816000000';
   plugin_info.pluginId = 'hide-large-fields';
 
   // PLUGIN START ////////////////////////////////////////////////////////
@@ -30,6 +30,7 @@ function wrapper(plugin_info) {
 
   self.STORAGE_KEY = 'plugin-hide-large-fields';
   self.DEFAULT_THRESHOLD_KM2 = 100;
+  self.FACTION_CODES = ['R', 'E', 'M']; // matches field.options.data.team values
   self.LAYER_NAME = 'Show large fields';
   self.EARTH_RADIUS_M = 6371000; // matches IITC's own L.CRS.Earth.R
 
@@ -42,8 +43,16 @@ function wrapper(plugin_info) {
     } catch (e) {
       stored = null;
     }
+
+    var factions = {};
+    self.FACTION_CODES.forEach(function (code) {
+      // hide by default for every faction unless explicitly turned off before
+      factions[code] = !(stored && stored.factions && stored.factions[code] === false);
+    });
+
     self.settings = {
       thresholdKm2: (stored && isFinite(stored.thresholdKm2) && stored.thresholdKm2 > 0) ? stored.thresholdKm2 : self.DEFAULT_THRESHOLD_KM2,
+      factions: factions,
     };
   };
 
@@ -127,9 +136,8 @@ function wrapper(plugin_info) {
     var result = [];
     for (var guid in window.fields) {
       var field = window.fields[guid];
-      var areaKm2 = self.fieldAreaKm2(field);
-      if (areaKm2 > self.settings.thresholdKm2) {
-        result.push({ guid: guid, field: field, areaKm2: areaKm2 });
+      if (self.filterDesc.pred(field)) {
+        result.push({ guid: guid, field: field, areaKm2: self.fieldAreaKm2(field) });
       }
     }
     result.sort(function (a, b) {
@@ -166,6 +174,8 @@ function wrapper(plugin_info) {
   self.filterDesc = {
     field: true,
     pred: function (f) {
+      var team = f.options && f.options.data && f.options.data.team;
+      if (team && self.settings.factions[team] === false) return false;
       return self.fieldAreaKm2(f) > self.settings.thresholdKm2;
     },
   };
@@ -177,6 +187,34 @@ function wrapper(plugin_info) {
   };
 
   // ---- settings dialog ---------------------------------------------------
+
+  function getFactionOptions() {
+    return [
+      { code: 'R', name: window.TEAM_NAME_RES || 'Resistance', color: (window.COLORS && window.COLORS[window.TEAM_RES]) || '#0088FF' },
+      { code: 'E', name: window.TEAM_NAME_ENL || 'Enlightened', color: (window.COLORS && window.COLORS[window.TEAM_ENL]) || '#03DC03' },
+      { code: 'M', name: window.TEAM_NAME_MAC || 'Machina', color: (window.COLORS && window.COLORS[window.TEAM_MAC]) || '#FF0028' },
+    ];
+  }
+
+  function renderFactionCheckboxesHtml() {
+    return getFactionOptions()
+      .map(function (f) {
+        var checked = self.settings.factions[f.code] ? ' checked' : '';
+        return (
+          '<label style="margin-right:14px;white-space:nowrap;">' +
+          '<input type="checkbox" class="hlf-faction" data-code="' +
+          f.code +
+          '"' +
+          checked +
+          '> <span style="color:' +
+          f.color +
+          ';">&#9632;</span> ' +
+          f.name +
+          '</label>'
+        );
+      })
+      .join('');
+  }
 
   function renderFieldsListHtml() {
     var entries = self.getLargeFields();
@@ -216,6 +254,10 @@ function wrapper(plugin_info) {
       '<p><input type="number" id="hlf-threshold" min="0" step="any" value="' +
       self.settings.thresholdKm2 +
       '" style="width:100px"> km&sup2;</p>' +
+      '<p>Apply to:</p>' +
+      '<p>' +
+      renderFactionCheckboxesHtml() +
+      '</p>' +
       '<p>Uncheck the "' +
       self.LAYER_NAME +
       '" layer in the layer chooser to show them all again, without changing the threshold above.</p>' +
@@ -237,9 +279,14 @@ function wrapper(plugin_info) {
           var val = parseFloat($('#hlf-threshold').val());
           if (isFinite(val) && val > 0) {
             self.settings.thresholdKm2 = val;
-            self.saveSettings();
-            self.refresh();
           }
+
+          dlg.find('.hlf-faction').each(function () {
+            self.settings.factions[$(this).data('code')] = $(this).is(':checked');
+          });
+
+          self.saveSettings();
+          self.refresh();
           $(this).dialog('close');
         },
         Cancel: function () {
