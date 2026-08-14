@@ -2,7 +2,7 @@
 // @id              iitc-hide-large-fields@kvistofta
 // @name            IITC plugin: Hide large fields
 // @category        Layer
-// @version         0.1.0
+// @version         0.2.0
 // @namespace       https://github.com/kvistofta/iitc-hide-large-fields
 // @description     Hides Ingress control fields whose area is larger than a size you define.
 // @author          kvistofta
@@ -20,7 +20,7 @@ function wrapper(plugin_info) {
 
   // identify the plugin to IITC's "About IITC" / update-check code
   plugin_info.buildName = 'hide-large-fields';
-  plugin_info.dateTimeVersion = '20260814000000';
+  plugin_info.dateTimeVersion = '20260815000000';
   plugin_info.pluginId = 'hide-large-fields';
 
   // PLUGIN START ////////////////////////////////////////////////////////
@@ -114,6 +114,53 @@ function wrapper(plugin_info) {
     return areaM2 / 1e6;
   };
 
+  function formatAreaKm2(area) {
+    var decimals = area < 10 ? 2 : area < 1000 ? 1 : 0;
+    return area.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+
+  // ---- locating currently-hidden fields -------------------------------
+  // limited to fields IITC has already loaded (i.e. those near the current
+  // viewport) - IITC never holds data for the whole world at once.
+
+  self.getLargeFields = function () {
+    var result = [];
+    for (var guid in window.fields) {
+      var field = window.fields[guid];
+      var areaKm2 = self.fieldAreaKm2(field);
+      if (areaKm2 > self.settings.thresholdKm2) {
+        result.push({ guid: guid, field: field, areaKm2: areaKm2 });
+      }
+    }
+    result.sort(function (a, b) {
+      return b.areaKm2 - a.areaKm2;
+    });
+    return result;
+  };
+
+  // pans/zooms to a field and flashes its outline for a few seconds,
+  // regardless of whether it's currently hidden by the filter
+  self.flashField = function (entry) {
+    var points = entry.field.options.data.points.map(function (p) {
+      return L.latLng(p.latE6 / 1e6, p.lngE6 / 1e6);
+    });
+
+    window.map.fitBounds(L.latLngBounds(points), { maxZoom: 16, padding: [50, 50] });
+
+    var highlight = L.polygon(points, {
+      color: '#fff',
+      weight: 3,
+      opacity: 1,
+      fillOpacity: 0,
+      dashArray: '6,6',
+      interactive: false,
+    }).addTo(window.map);
+
+    setTimeout(function () {
+      highlight.remove();
+    }, 4000);
+  };
+
   // ---- filter registration ---------------------------------------------
 
   self.filterDesc = {
@@ -131,7 +178,38 @@ function wrapper(plugin_info) {
 
   // ---- settings dialog ---------------------------------------------------
 
+  function renderFieldsListHtml() {
+    var entries = self.getLargeFields();
+
+    if (entries.length === 0) {
+      return '<p><em>No large fields currently loaded in view.</em></p>';
+    }
+
+    var items = entries
+      .map(function (entry, i) {
+        return (
+          '<li><a href="#" class="hlf-goto" data-idx="' +
+          i +
+          '">' +
+          formatAreaKm2(entry.areaKm2) +
+          ' km&sup2;</a></li>'
+        );
+      })
+      .join('');
+
+    return (
+      '<p>' +
+      entries.length +
+      ' large field(s) currently loaded in view (click to locate):</p>' +
+      '<ul class="hlf-fields-list" style="max-height:150px;overflow-y:auto;margin:0;padding-left:20px;">' +
+      items +
+      '</ul>'
+    );
+  }
+
   self.showSettingsDialog = function () {
+    var entries = [];
+
     var html =
       '<div id="hide-large-fields-settings">' +
       '<p>Fields larger than this area are hidden from the map:</p>' +
@@ -140,16 +218,22 @@ function wrapper(plugin_info) {
       '" style="width:100px"> km&sup2;</p>' +
       '<p>Uncheck the "' +
       self.LAYER_NAME +
-      '" layer in the layer chooser to hide large fields, or check it to show them all again.</p>' +
+      '" layer in the layer chooser to show them all again, without changing the threshold above.</p>' +
+      '<div id="hlf-fields-container">' +
+      renderFieldsListHtml() +
+      '</div>' +
+      '<p><a href="#" id="hlf-refresh">Refresh list</a> (updates as you pan/zoom the map)</p>' +
       '</div>';
 
-    window.dialog({
+    var dlg = window.dialog({
       html: html,
       id: 'hide-large-fields-settings-dialog',
       title: 'Hide large fields',
-      width: 340,
+      width: 360,
       buttons: {
-        Save: function () {
+        // NOTE: IITC's dialog() always injects a default "OK" button; naming
+        // ours "OK" too replaces it instead of adding a confusing extra one
+        OK: function () {
           var val = parseFloat($('#hlf-threshold').val());
           if (isFinite(val) && val > 0) {
             self.settings.thresholdKm2 = val;
@@ -162,6 +246,22 @@ function wrapper(plugin_info) {
           $(this).dialog('close');
         },
       },
+    });
+
+    function bindGotoLinks() {
+      entries = self.getLargeFields(); // refresh in case the map moved
+      dlg.find('.hlf-goto').on('click', function (e) {
+        e.preventDefault();
+        var entry = entries[$(this).data('idx')];
+        if (entry) self.flashField(entry);
+      });
+    }
+    bindGotoLinks();
+
+    dlg.find('#hlf-refresh').on('click', function (e) {
+      e.preventDefault();
+      dlg.find('#hlf-fields-container').html(renderFieldsListHtml());
+      bindGotoLinks();
     });
   };
 

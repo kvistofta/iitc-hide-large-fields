@@ -20,10 +20,16 @@ whether the field is a few blocks wide or spans a continent.
 
 - Fields larger than the configured threshold (default: 100 km²) are hidden
   automatically.
-- Click **Hide large fields** in the IITC toolbox (sidebar) to change the
-  size threshold.
+- Click **Hide large fields** in the IITC toolbox (sidebar) to open the
+  settings dialog. It lets you change the size threshold, and lists the
+  large fields IITC currently has loaded — click one to pan/zoom to it and
+  flash its outline for a few seconds. The list only covers fields already
+  loaded near your current view, since IITC doesn't hold data for the
+  whole world at once; use **Refresh list** after panning/zooming.
 - Toggle the **Show large fields** entry in the layer chooser to quickly
   show/hide all large fields again without changing the threshold.
+- In the dialog, **OK** saves the threshold and closes; **Cancel** closes
+  without saving.
 
 ## Development
 
